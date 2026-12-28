@@ -8,7 +8,7 @@ import {parseRecipe,identifyMethod} from "./recipeImport";
 import {getSourceMethod,normalizeShared,readShared} from "./shareImport";
 import {scanVideo,mergeFrames,extractOcrText,cleanIngredientText} from "./mediaOcr";
 import CropEditor from "./CropEditor";
-const APP_VERSION=12;
+const APP_VERSION=13;
 const cats=["Todas","Entrantes","Carnes","Pescados","Arroces y pasta","Verduras","Legumbres","Sopas y cremas","Postres","Salsas","Otros"];
 const methods=[
  {name:"Thermomix",icon:Blender,description:"Robot de cocina"},
