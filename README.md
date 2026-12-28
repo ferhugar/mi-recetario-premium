@@ -39,3 +39,6 @@ El OCR usa las posiciones de palabras para detectar y excluir la columna de imá
 
 ## Editor de imágenes (v11)
 Al adjuntar una foto se abre el recorte local, con selección libre mediante arrastre y proporciones iniciales 1:1, 4:3 y 16:9. Se puede volver a recortar la foto de una receta o la captura que se guardará como foto, sin modificar el OCR. Cancelar mantiene la foto anterior.
+
+## Instalación en Windows (v12)
+Se captura el aviso de instalación desde que carga el documento; si el navegador no ofrece el diálogo, se muestran los pasos para instalar mediante el menú de Chrome o Edge, sin borrar datos locales.
