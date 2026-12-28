@@ -23,7 +23,7 @@ export function identifyMethod(text:string,title="",fallback="Tradicional"){
  return {method:first.name,confidence:confidence as "alta"|"media"|"baja",alternatives};
 }
 const ingredient=/^(?:[•·*\-]\s*)?(?:(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[¼½¾⅓⅔])\b|(?:una?|dos|tres|cuatro)\s+(?:cucharad|taza|diente|pizca)|sal\b|pimienta\b|aceite\b)/i;
-const step=/^(?:\d+\s*[.)-]\s*|\d+\s+(?=(?:ponga|añada|incorpore|agregue|deje|vierta|mezcle|una vez|trocee|programe|retire|precaliente|cocine|coloque|forme|fría)\b)|paso\s*\d+\s*[:.-]?\s*|precalienta\b|mezcla\b|añade\b|agrega\b|coloca\b|cocina\b|corta\b|trocea\b|pon\b|vierte\b|calienta\b|hornea\b|programa\b|sazona\b|introduce\b|remueve\b)/i;
+const step=/^(?:\d+\s*[.)-]\s*|\d+\s+(?=(?:ponga|añada|incorpore|agregue|deje|vierta|mezcle|una vez|trocee|programe|retire|precaliente|cocine|coloque|forme|fría)\b)|paso\s*\d+\s*[:.-]?\s*|(?:ponga|añada|incorpore|agregue|deje|vierta|mezcle|una vez|trocee|programe|retire|precaliente|cocine|coloque|forme|fría)\b|precalienta\b|mezcla\b|añade\b|agrega\b|coloca\b|cocina\b|corta\b|trocea\b|pon\b|vierte\b|calienta\b|hornea\b|programa\b|sazona\b|introduce\b|remueve\b)/i;
 function cleanLine(s:string){return s.replace(/^[\s•·*\-]+/,"").trim()}
 function headerKey(line:string){
  const l=normalized(line).replace(/^[\s•·*\-]+/,"").trim();
@@ -46,20 +46,23 @@ function categoryFromTitle(title:string){
 }
 export function parseRecipe(text:string,sourceUrl="",fallback="Tradicional"):ImportedRecipe{
  const raw=text.replace(/\r/g,"").trim();const lines=raw.split("\n").map(x=>x.trim()).filter(Boolean);
- let title="",zone="",ingredients:string[]=[],steps:string[]=[],notes:string[]=[];
+ let title="",zone="",ingredients:string[]=[],steps:string[]=[],notes:string[]=[];let numberedSteps=false,pendingStep="";
  for(const rawLine of lines){
-  const line=cleanLine(rawLine);if(!line)continue;
+  let line=cleanLine(rawLine);if(!line)continue;
+  if(/^\d{1,2}[.)]?$/.test(line)){pendingStep=line.replace(/[.)]$/,"");continue;}
+  if(pendingStep){line=pendingStep+". "+line;pendingStep="";}
   const h=headerKey(line);
   if(h){zone=h.kind==="meta"?zone:h.kind;if(h.inline&&h.kind!=="meta"){if(h.kind==="ingredients")ingredients.push(h.inline);if(h.kind==="steps")steps.push(h.inline);if(h.kind==="notes")notes.push(h.inline)}continue}
   if(!title&&!zone&&!ingredient.test(line)&&!step.test(line)&&!/^https?:\/\//i.test(line)&&! /^(tiempo|raciones|personas|porciones)\b/i.test(line)){
    title=line.replace(/^receta\s*:\s*/i,"").slice(0,160);
    continue;
   }
-  if(zone==="ingredients"&&step.test(line)){zone="steps";steps.push(line.replace(/^\d+\s*[.)-]?\s*/,""));}
+  const numbered=/^\d+\s*[.)-]\s+|^\d+\s+(?=(?:ponga|añada|afiada|anada|incorpore|agregue|deje|vierta|mezcle|una vez|trocee|programe|retire|precaliente|cocine|coloque|forme|fría))/i.test(line);
+  if(zone==="ingredients"&&step.test(line)){zone="steps";numberedSteps=numbered;steps.push(line.replace(/^\d+\s*[.)-]?\s*/,""));}
   else if(zone==="ingredients")ingredients.push(line);
-  else if(zone==="steps")steps.push(line.replace(/^(?:\d+\s*[.)-]?\s+|paso\s*\d+\s*[:.-]?\s*)/i,""));
+  else if(zone==="steps"){if(numbered)numberedSteps=true;if(numberedSteps&&!numbered&&steps.length)steps[steps.length-1]+=" "+line;else steps.push(line.replace(/^(?:\d+\s*[.)-]?\s+|paso\s*\d+\s*[:.-]?\s*)/i,""));}
   else if(zone==="notes")notes.push(line);
-  else if(step.test(line)&&!/^\d+\s*(?:g|kg|ml|l|cucharad|taza)/i.test(line)){zone="steps";steps.push(line.replace(/^\d+\s*[.)-]?\s+/,""));}
+  else if(step.test(line)&&!/^\d+\s*(?:g|kg|ml|l|cucharad|taza)/i.test(line)){zone="steps";numberedSteps=numbered;steps.push(line.replace(/^\d+\s*[.)-]?\s+/,""));}
   else if(ingredient.test(line))ingredients.push(line);
   else notes.push(line);
  }
