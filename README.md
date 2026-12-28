@@ -21,3 +21,6 @@ src/App.tsx, src/cloud.ts, src/main.tsx, src/style.css. Bundle con React y lucid
 
 ## Actualizaciones
 Al publicar una revisión, incrementar APP_VERSION en src/App.tsx, el número de version.json, los sufijos de los recursos en index.html y sw.js y el nombre de caché del service worker; volver a compilar assets. La aplicación comprueba el manifiesto de versión publicado cada minuto y al volver al primer plano.
+
+## Importación de recetas
+Pegar texto, seleccionar imágenes y revisar el borrador generado. La clasificación usa reglas de texto y solicita revisión humana si el método es ambiguo. La lectura de capturas utiliza Tesseract.js 6.0.1 en el navegador; requiere internet la primera vez para cargar el motor y los datos de idioma desde sus CDN. Las imágenes se procesan en el dispositivo y se guardan en la nube familiar solo al guardar una receta. Los enlaces son referencias, no se extrae automáticamente contenido de páginas externas. Código de OCR bajo licencia Apache 2.0, incluida en assets.
