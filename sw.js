@@ -1,8 +1,9 @@
-const CACHE="recetario-ferhugar-v3";
-const ASSETS=["./","./index.html","./assets/app.js?v=3","./assets/app.css?v=3","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest.webmanifest"];
+const CACHE="recetario-ferhugar-v4";
+const ASSETS=["./","./index.html","./assets/app.js?v=4","./assets/app.css?v=4","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest.webmanifest"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("recetario-ferhugar-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
  if(e.request.method!=="GET"||!e.request.url.startsWith(self.registration.scope))return;
+ if(new URL(e.request.url).pathname.endsWith("/version.json")){e.respondWith(fetch(e.request,{cache:"no-store"}));return;}
  e.respondWith(fetch(e.request).catch(async()=>await caches.match(e.request)||(e.request.mode==="navigate"?await caches.match("./index.html"):Response.error())));
 });

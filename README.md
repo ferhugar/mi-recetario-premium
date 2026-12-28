@@ -18,3 +18,6 @@ El modo sin nube permite guardar datos en el equipo, pero no compartirlos. Los c
 
 ## Fuentes
 src/App.tsx, src/cloud.ts, src/main.tsx, src/style.css. Bundle con React y lucide-react usando esbuild.
+
+## Actualizaciones
+Al publicar una revisión, incrementar APP_VERSION en src/App.tsx, el número de version.json, los sufijos de los recursos en index.html y sw.js y el nombre de caché del service worker; volver a compilar assets. La aplicación comprueba el manifiesto de versión publicado cada minuto y al volver al primer plano.
