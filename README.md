@@ -33,3 +33,6 @@ Los enlaces con fragmento `#receta=...` (texto codificado con encodeURIComponent
 
 ## Vídeos de pantalla (v9)
 Seleccionar MP4, MOV o WebM de hasta 60 segundos y 100 MB. Se leen hasta 28 fotogramas en local, se omiten los casi idénticos y se unen líneas coincidentes. Conviene desplazarse despacio y revisar que no falte texto. La compatibilidad del formato depende del navegador. No se transcribe el audio.
+
+## Limpieza de ingredientes (v10)
+El OCR usa las posiciones de palabras para detectar y excluir la columna de imágenes cuando identifica cantidades alineadas; también elimina prefijos de reconocimiento espurios. Se puede limpiar manualmente la lista desde Editar receta y revisar antes de guardar.
