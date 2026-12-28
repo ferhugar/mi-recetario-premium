@@ -1,3 +1,2 @@
-// Configuration is public by design. Only use a Supabase publishable/anon key.
-// Never place passwords, emails, service_role or secret keys in this file.
-window.RECETARIO_CLOUD_CONFIG = {url:"",key:""};
+// Public browser configuration. Access to recipes is controlled by Supabase Auth and RLS.
+window.RECETARIO_CLOUD_CONFIG = {url:"https://rplelchudsdjtosihmzg.supabase.co",key:"sb_publishable_rWwC_YwD7-WMkQ28b6xtsA_-wynUE-N"};
