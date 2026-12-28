@@ -30,3 +30,6 @@ La PWA instalada en Android puede registrarse como receptor del menú Compartir.
 
 ## Transferir texto desde un enlace
 Los enlaces con fragmento `#receta=...` (texto codificado con encodeURIComponent, opcionalmente titulo y origen) abren el importador y permiten revisar y guardar sin escribir el texto de nuevo. El fragmento no se envía en la solicitud HTTP a GitHub.
+
+## Vídeos de pantalla (v9)
+Seleccionar MP4, MOV o WebM de hasta 60 segundos y 100 MB. Se leen hasta 28 fotogramas en local, se omiten los casi idénticos y se unen líneas coincidentes. Conviene desplazarse despacio y revisar que no falte texto. La compatibilidad del formato depende del navegador. No se transcribe el audio.
