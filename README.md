@@ -24,3 +24,6 @@ Al publicar una revisión, incrementar APP_VERSION en src/App.tsx, el número de
 
 ## Importación de recetas
 Pegar texto, seleccionar imágenes y revisar el borrador generado. La clasificación usa reglas de texto y solicita revisión humana si el método es ambiguo. La lectura de capturas utiliza Tesseract.js 6.0.1 en el navegador; requiere internet la primera vez para cargar el motor y los datos de idioma desde sus CDN. Las imágenes se procesan en el dispositivo y se guardan en la nube familiar solo al guardar una receta. Los enlaces son referencias, no se extrae automáticamente contenido de páginas externas. Código de OCR bajo licencia Apache 2.0, incluida en assets.
+
+## Compartir desde otra aplicación
+La PWA instalada en Android puede registrarse como receptor del menú Compartir. Recibe título, texto, enlace o una imagen mediante Web Share Target (POST interceptado localmente por el service worker), luego abre el importador para revisar. Los sitios Cookidoo/Thermomix se clasifican como Thermomix cuando el método no se conoce de otro modo. Puede guardarse solo el enlace, sin extraer recetas privadas ni acceder a suscripciones ajenas. El registro del menú Compartir depende del navegador y de la instalación de la PWA.
