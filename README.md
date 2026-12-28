@@ -36,3 +36,6 @@ Seleccionar MP4, MOV o WebM de hasta 60 segundos y 100 MB. Se leen hasta 28 foto
 
 ## Limpieza de ingredientes (v10)
 El OCR usa las posiciones de palabras para detectar y excluir la columna de imágenes cuando identifica cantidades alineadas; también elimina prefijos de reconocimiento espurios. Se puede limpiar manualmente la lista desde Editar receta y revisar antes de guardar.
+
+## Editor de imágenes (v11)
+Al adjuntar una foto se abre el recorte local, con selección libre mediante arrastre y proporciones iniciales 1:1, 4:3 y 16:9. Se puede volver a recortar la foto de una receta o la captura que se guardará como foto, sin modificar el OCR. Cancelar mantiene la foto anterior.
