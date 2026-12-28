@@ -42,3 +42,6 @@ Al adjuntar una foto se abre el recorte local, con selección libre mediante arr
 
 ## Instalación en Windows (v12)
 Se captura el aviso de instalación desde que carga el documento; si el navegador no ofrece el diálogo, se muestran los pasos para instalar mediante el menú de Chrome o Edge, sin borrar datos locales.
+
+## Identidad de instalación (v13)
+El manifest debe conservar id `/mi-recetario-premium/` (no `./`), ya que el ID se resuelve desde el origen y podría colisionar con otras PWA del mismo dominio. No cambiar este ID en futuras versiones. El almacenamiento y la sincronización no cambian.
