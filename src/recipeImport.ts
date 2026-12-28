@@ -5,7 +5,7 @@ export type ImportedRecipe={
 };
 const normalized=(value:string)=>value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const applianceRules=[
- {name:"Thermomix",strong:/\bthermomix\b|\btm\s*(?:31|5|6|7)\b/g,weak:/\bvaroma\b|\bgiro inverso\b|\bvelocidad cuchara\b|\bvelocidad\s*\d+/g},
+ {name:"Thermomix",strong:/\bthermomix\b|\btm\s*(?:31|5|6|7)\b|\b(?:seg|min)\s*\/\s*(?:\d+\s*°?c\s*\/\s*)?vel\.?\s*\d+/g,weak:/\bvaroma\b|\bgiro inverso\b|\bvelocidad cuchara\b|\bvelocidad\s*\d+|\bvel\.?\s*\d+|\b(?:seg|min)\s*\/\s*(?:\d+\s*°?c\s*\/\s*)?vel\b/g},
  {name:"Olla de cocción lenta",strong:/\bolla (?:de )?(?:coccion lenta|lenta)\b|\bslow cooker\b|\bcrock[ -]?pot\b/g,weak:/\b(?:cocinar|cocer)\s+(?:en\s+)?(?:baja|alta)\s+(?:temperatura|potencia)\b|\b\d+\s*horas?\s+en\s+(?:baja|alta)\b/g},
  {name:"Air fryer",strong:/\bair\s*fry(?:er)?\b|\bfreidora\s+(?:de aire|sin aceite)\b|\bcosori\b/g,weak:/\b(?:cesta|cestillo) de la freidora\b|\bagita (?:la )?cesta\b/g},
  {name:"Horno",strong:/\bhorno\b|\bhornear\b|\bhornead[oa]\b/g,weak:/\b(?:calor arriba y abajo|bandeja del horno|gratinador)\b/g},
@@ -23,7 +23,7 @@ export function identifyMethod(text:string,title="",fallback="Tradicional"){
  return {method:first.name,confidence:confidence as "alta"|"media"|"baja",alternatives};
 }
 const ingredient=/^(?:[•·*\-]\s*)?(?:(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[¼½¾⅓⅔])\b|(?:una?|dos|tres|cuatro)\s+(?:cucharad|taza|diente|pizca)|sal\b|pimienta\b|aceite\b)/i;
-const step=/^(?:\d+\s*[.)-]\s*|paso\s*\d+\s*[:.-]?\s*|precalienta\b|mezcla\b|añade\b|agrega\b|coloca\b|cocina\b|corta\b|trocea\b|pon\b|vierte\b|calienta\b|hornea\b|programa\b|sazona\b|introduce\b|remueve\b)/i;
+const step=/^(?:\d+\s*[.)-]\s*|\d+\s+(?=(?:ponga|añada|incorpore|agregue|deje|vierta|mezcle|una vez|trocee|programe|retire|precaliente|cocine|coloque|forme|fría)\b)|paso\s*\d+\s*[:.-]?\s*|precalienta\b|mezcla\b|añade\b|agrega\b|coloca\b|cocina\b|corta\b|trocea\b|pon\b|vierte\b|calienta\b|hornea\b|programa\b|sazona\b|introduce\b|remueve\b)/i;
 function cleanLine(s:string){return s.replace(/^[\s•·*\-]+/,"").trim()}
 function headerKey(line:string){
  const l=normalized(line).replace(/^[\s•·*\-]+/,"").trim();
@@ -55,10 +55,11 @@ export function parseRecipe(text:string,sourceUrl="",fallback="Tradicional"):Imp
    title=line.replace(/^receta\s*:\s*/i,"").slice(0,160);
    continue;
   }
-  if(zone==="ingredients")ingredients.push(line);
-  else if(zone==="steps")steps.push(line.replace(/^(?:\d+\s*[.)-]\s*|paso\s*\d+\s*[:.-]?\s*)/i,""));
+  if(zone==="ingredients"&&step.test(line)){zone="steps";steps.push(line.replace(/^\d+\s*[.)-]?\s*/,""));}
+  else if(zone==="ingredients")ingredients.push(line);
+  else if(zone==="steps")steps.push(line.replace(/^(?:\d+\s*[.)-]?\s+|paso\s*\d+\s*[:.-]?\s*)/i,""));
   else if(zone==="notes")notes.push(line);
-  else if(step.test(line)&&!/^\d+\s*(?:g|kg|ml|l|cucharad|taza)/i.test(line)){zone="steps";steps.push(line.replace(/^\d+\s*[.)-]\s*/,""));}
+  else if(step.test(line)&&!/^\d+\s*(?:g|kg|ml|l|cucharad|taza)/i.test(line)){zone="steps";steps.push(line.replace(/^\d+\s*[.)-]?\s+/,""));}
   else if(ingredient.test(line))ingredients.push(line);
   else notes.push(line);
  }
