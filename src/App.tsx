@@ -5,7 +5,7 @@ type InstallPrompt=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome
 import {type Rec, getConfig,getSession,connect,disconnect,saveLocal,localRecords,sync,importLocal} from "./cloud";
 import {parseRecipe,identifyMethod} from "./recipeImport";
 import {getSourceMethod,normalizeShared,readShared} from "./shareImport";
-const APP_VERSION=6;
+const APP_VERSION=7;
 const cats=["Todas","Entrantes","Carnes","Pescados","Arroces y pasta","Verduras","Legumbres","Sopas y cremas","Postres","Salsas","Otros"];
 const methods=[
  {name:"Thermomix",icon:Blender,description:"Robot de cocina"},
@@ -103,6 +103,21 @@ export default function Home(){
    setImportTitle(share.title);setImportText(share.text);setImportUrl(share.url);setImportError(share.warning);
    if(share.files[0])void scanRecipe(share.files[0]);
   }).catch(()=>setImportError("Error al leer el contenido compartido. Puedes pegarlo manualmente."));
+ },[]);
+ // External recipe transfers use a URL fragment, not a server query.
+ useEffect(()=>{
+  const receiveText=()=>{
+   const address=new URL(window.location.href),params=new URLSearchParams(address.hash.slice(1));
+   if(!params.has("receta"))return;
+   const content=params.get("receta")||"",title=params.get("titulo")||"",source=params.get("origen")||"";
+   address.hash="";window.history.replaceState(null,"",address.href);
+   if(!content.trim())return;
+   openImporter();setImportText(content.slice(0,45000));setImportTitle(title.slice(0,160));setImportUrl(source.slice(0,5000));
+   if(content.length>45000)setImportError("El texto era demasiado largo. Revisa la receta antes de guardar.");
+   else setNotice("Receta recibida. Revisa y clasifica para guardarla.");
+  };
+  receiveText();window.addEventListener("hashchange",receiveText);
+  return()=>window.removeEventListener("hashchange",receiveText);
  },[]);
  async function scanRecipe(file?:File){
   if(!file||ocrBusy)return;

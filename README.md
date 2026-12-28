@@ -27,3 +27,6 @@ Pegar texto, seleccionar imágenes y revisar el borrador generado. La clasificac
 
 ## Compartir desde otra aplicación
 La PWA instalada en Android puede registrarse como receptor del menú Compartir. Recibe título, texto, enlace o una imagen mediante Web Share Target (POST interceptado localmente por el service worker), luego abre el importador para revisar. Los sitios Cookidoo/Thermomix se clasifican como Thermomix cuando el método no se conoce de otro modo. Puede guardarse solo el enlace, sin extraer recetas privadas ni acceder a suscripciones ajenas. El registro del menú Compartir depende del navegador y de la instalación de la PWA.
+
+## Transferir texto desde un enlace
+Los enlaces con fragmento `#receta=...` (texto codificado con encodeURIComponent, opcionalmente titulo y origen) abren el importador y permiten revisar y guardar sin escribir el texto de nuevo. El fragmento no se envía en la solicitud HTTP a GitHub.
