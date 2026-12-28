@@ -1,7 +1,7 @@
 // Local OCR helpers. Keep original words, discard familiar navigation chrome and overlapping lines.
 const key=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 export function cleanOcr(text:string):string[]{
- return text.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^(?:[\s\W]*\d{1,2}:\d{2}\b.*|[‹<←]?[\s]*cocinar hoy[\s\W]*|sugerencias|dispositivos y accesorios|tm7\s*\/.*|[\W_]+)$/i.test(x)).map(x=>x.replace(/^[←‹<]\s*/,''));
+ return text.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/cocinar hoy/i.test(x)&&!/^(?:[\s\W]*\d{1,2}:\d{2}\b.*|[‹<←]?[\s]*cocinar hoy[\s\W]*|sugerencias|dispositivos y accesorios|(?:[A-Za-z]\s+)?tm7\s*\/.*|[\W_]+)$/i.test(x)).map(x=>x.replace(/^[←‹<€]\s*/,''));
 }
 function similar(a:string,b:string){
  const x=key(a),y=key(b);return x===y||(Math.min(x.length,y.length)>=18&&(x.includes(y)||y.includes(x))&&Math.min(x.length,y.length)/Math.max(x.length,y.length)>.84);
