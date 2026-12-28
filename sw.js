@@ -1,6 +1,6 @@
-const CACHE="recetario-ferhugar-v13";
-const ASSETS=["./","./index.html","./assets/app.js?v=13","./assets/app.css?v=13","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest.webmanifest?v=13"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+const CACHE="recetario-ferhugar-v14";
+const ASSETS=["./","./index.html","./assets/app.js?v=14","./assets/app.css?v=14","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest-recetario.json?v=14"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("recetario-ferhugar-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 function saveIncoming(id,value){
  return new Promise((resolve,reject)=>{
@@ -32,5 +32,5 @@ self.addEventListener("fetch",e=>{
  }
  if(e.request.method!=="GET"||!e.request.url.startsWith(self.registration.scope))return;
  if(new URL(e.request.url).pathname.endsWith("/version.json")){e.respondWith(fetch(e.request,{cache:"no-store"}));return;}
- e.respondWith(fetch(e.request).catch(async()=>await caches.match(e.request)||(e.request.mode==="navigate"?await caches.match("./index.html"):Response.error())));
+ e.respondWith(fetch(e.request,{cache:"no-cache"}).catch(async()=>{const cache=await caches.open(CACHE);return await cache.match(e.request)||(e.request.mode==="navigate"?await cache.match("./index.html"):Response.error());}));
 });
