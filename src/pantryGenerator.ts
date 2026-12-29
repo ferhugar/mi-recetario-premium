@@ -16,6 +16,7 @@ export function generatePantryRecipes(products:Product[],selection:string,people
  const fish=find(/\b(merluza|salmon|bacalao fresco|dorada|lubina|pescado|filete de pescado)\b/);
  const tomato=find(/\b(tomate[s]?|passata)\b/),onion=find(/\b(cebolla[s]?|puerro[s]?)\b/);
  const veg=pantry.filter(p=>/\b(zanahoria[s]?|calabacin(?:es)?|berenjena[s]?|pimiento[s]?|brocoli|coliflor|calabaza|judias verdes|champi(?:non|nones)|espinaca[s]?)\b/.test(p.key)).slice(0,3);
+ const cheese=find(/\bqueso\b/),mushrooms=find(/\b(champinon(?:es)?|setas)\b/),tuna=find(/\b(atun)\b.*\b(lata|conserva|en aceite|al natural)\b|\b(lata|conserva)\b.*\batun\b/);
  const fruit=find(/\b(manzana[s]?|platano[s]?|pera[s]?|fresa[s]?|melocoton(?:es)?)\b/),dairy=find(/\b(leche|yogur(?:es)?)\b/);
  const oil=find(/\baceite\b/),salt=find(/\bsal\b/),pepper=find(/\bpimienta\b/);
  const count=Math.max(1,Math.min(12,Math.round(Number(people)||2))),factor=count/2,qty=(n:number)=>String(Math.round(n*factor*10)/10).replace(".",",");
@@ -68,6 +69,13 @@ export function generatePantryRecipes(products:Product[],selection:string,people
   const list=[item(pasta,180),...(tomato?[item(tomato,200)]:[]),...many(vegetables,100)];
   add("pasta-pan","Pasta"+(tomato?" con tomate":vegetables.length?" con verduras":" sencilla"),"Vitrocerámica","Arroces y pasta",25,list,["Cuece la pasta en abundante agua según el tiempo del envase.","Si dispones de tomate o verduras, pícalos y cocina en una sartén hasta que estén tiernos. Si no, omite este paso.","Escurre la pasta, mezcla con la salsa o verduras disponibles y sirve."]);
  }
+ if(pasta&&tomato){
+  add("pasta-tomato","Pasta con salsa de tomate casera","Vitrocerámica","Arroces y pasta",25,[item(pasta,180),item(tomato,250),item(onion,80)],["Cuece la pasta según el envase.","Pica la cebolla si tienes y póchala. Añade el tomate troceado o triturado y cocina unos 15 minutos, removiendo.","Escurre la pasta y mézclala con la salsa. Rectifica el condimento."]);
+  add("pasta-thermo","Pasta con salsa de tomate en Thermomix","Thermomix","Arroces y pasta",30,[item(pasta,180),item(tomato,250),item(onion,80)],["Prepara la salsa: pica la cebolla si la tienes, 5 s / vel 5; baja los restos. Añade aceite si tienes y sofríe 5 min / 120 °C (o temperatura indicada por el modelo) / vel 1.","Añade el tomate y cocina 15 min / 100 °C / vel 1. Reserva la salsa.","Cuece la pasta según el envase y las indicaciones del modelo si usas el vaso; no excedas el nivel máximo. Escurre y mezcla con la salsa."]);
+ }
+ if(pasta&&tuna&&tomato)add("pasta-tuna","Pasta con atún y tomate","Vitrocerámica","Arroces y pasta",25,[item(pasta,180),item(tuna,140),item(tomato,200),item(onion,80)],["Cuece la pasta según el envase.","Cocina el tomate con cebolla si la tienes hasta formar una salsa. Escurre el atún en conserva e incorpóralo al final.","Mezcla con la pasta escurrida y sirve."]);
+ if(pasta&&mushrooms)add("pasta-mushrooms","Pasta salteada con champiñones","Vitrocerámica","Arroces y pasta",25,[item(pasta,180),item(mushrooms,200),item(onion,80),item(cheese,40)],["Cuece la pasta según el envase.","Limpia y corta los champiñones. Saltéalos con cebolla si tienes hasta que pierdan el agua y estén tiernos.","Añade la pasta escurrida y mezcla; termina con queso si está disponible."]);
+ if(pasta&&cheese&&tomato)add("pasta-bake","Pasta gratinada con tomate y queso","Horno","Arroces y pasta",35,[item(pasta,180),item(cheese,100),item(tomato,250)],["Precalienta el horno a 200 °C. Cuece la pasta según el envase, dejándola al dente.","Prepara una salsa cocinando el tomate, y mezcla con la pasta en una fuente para horno.","Cubre con queso y gratina hasta que esté dorado y bien caliente (alrededor de 10–15 minutos, según horno)."]);
  if(eggs){
   const list=[item(eggs,4,""),...(potato?[item(potato,250)]:[]),...many(vegetables,90)];
   add("egg-pan","Tortilla"+(potato?" de patata":vegetables.length?" de verduras":" sencilla"),"Vitrocerámica","Entrantes",30,list,["Cocina las patatas o verduras si las hay hasta que estén tiernas.","Bate los huevos, mézclalos con la guarnición y vierte en una sartén.","Cuaja a fuego medio-bajo por ambos lados. Comprueba que el centro alcance 71 °C y esté cuajado."]);
@@ -95,7 +103,7 @@ export function missingIngredients(text:string,products:Product[]){
  return text.split("\n").map(x=>x.trim()).filter(x=>x&&!/^\d+(?:[.,]\d+)?\s*ml de agua$/i.test(x)).filter(x=>!pantryMatches(x,stored));
 }
 export function generateShoppingIdeas(products:Product[],selection:string,people:number):Proposal[]{
- const bundles=[["pollo","patatas","cebolla"],["pasta","tomate"],["huevos","patatas"],["merluza","pimiento"],["garbanzos cocidos","zanahoria"],["arroz","pimiento"],["calabacín","patatas"],["magro de cerdo","tomate"],["manzana","yogur"]];
+ const bundles=[["pollo","patatas","cebolla"],["pasta","tomate"],["pasta","tomate","atún en lata"],["pasta","champiñones","queso"],["pasta","queso","tomate"],["huevos","patatas"],["merluza","pimiento"],["garbanzos cocidos","zanahoria"],["arroz","pimiento"],["calabacín","patatas"],["magro de cerdo","tomate"],["manzana","yogur"]];
  const found=new Map<string,Proposal>();
  for(const bundle of bundles){
   const base=[...products];for(const title of bundle){if(!base.some(p=>norm(p.title)===norm(title)))base.push({title})}
