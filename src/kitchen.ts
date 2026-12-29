@@ -16,3 +16,21 @@ export function scaleIngredients(text:string,base:number,target:number){return !
 function normalized(text:string){return text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-zñ ]/g," ").split(/\s+/).filter(Boolean).map(w=>w.length>4&&/(?:ones|anes|ines|unes|ores|ales|eles|iles|ules|aces|eces|ices)$/.test(w)?w.slice(0,-2):w.length>3&&w.endsWith("s")?w.slice(0,-1):w).join(" ");}
 export function pantryMatches(ingredient:string,products:string[]){const item=" "+normalized(ingredient)+" ";return products.some(p=>{const key=normalized(p);return key.length>=2&&item.includes(" "+key+" ")});}
 export function pantryScore(text:string,products:string[]){const ingredients=text.split("\n").map(x=>x.trim()).filter(Boolean);const matched=ingredients.filter(x=>pantryMatches(x,products));return {matched:matched.length,total:ingredients.length,missing:ingredients.filter(x=>!pantryMatches(x,products))};}
+export type ShopQuantity={key:string;amount:number;unit:string;name:string};
+export function parseShopQuantity(line:string):ShopQuantity|null{
+ const m=line.trim().match(quantityPattern);if(!m||m[3])return null;const amount=parseQuantity(m[2]);if(!Number.isFinite(amount)||amount<=0)return null;
+ let tail=line.trim().slice(m[0].length).trim(),unit="",factor=1;
+ const units:Array<[RegExp,string,number]>=[[/^(?:kg|kilos?|kilogramos?)(?=\s|$)/i,"g",1000],[/^(?:g|gr|gramos?)(?=\s|$)/i,"g",1],[/^(?:ml|mililitros?)(?=\s|$)/i,"ml",1],[/^(?:l|litros?)(?=\s|$)/i,"ml",1000],[/^cucharaditas?(?=\s|$)/i,"cucharadita",1],[/^cucharadas?(?=\s|$)/i,"cucharada",1],[/^tazas?(?=\s|$)/i,"taza",1],[/^unidades?(?=\s|$)/i,"",1]];
+ for(const [re,u,f] of units){const match=tail.match(re);if(match){unit=u;factor=f;tail=tail.slice(match[0].length).trim();break;}}
+ tail=tail.replace(/^de\s+/i,"").trim();if(!tail||/^\d|^[x×]/.test(tail))return null;
+ const key=normalized(tail);if(!key)return null;return {key:unit+":"+key,amount:amount*factor,unit,name:tail};
+}
+export function shopQuantityText(q:ShopQuantity){let amount=q.amount,unit=q.unit;if(unit==="g"&&amount>=1000){amount/=1000;unit="kg"}else if(unit==="ml"&&amount>=1000){amount/=1000;unit="l"}return displayQuantity(amount)+(unit?" "+unit+" de ":" ")+q.name;}
+export function shoppingCategory(text:string){const s=normalized(text);
+ if(/\b(pollo|cerdo|ternera|carne|jamon|chorizo|pavo|merluza|salmon|atun|bacalao|gamba|pescado|huevo)\b/.test(s))return "Carnes, pescados y huevos";
+ if(/\b(leche|queso|yogur|nata|mantequilla)\b/.test(s))return "Lácteos";
+ if(/\b(tomate|cebolla|ajo|pimiento|patata|zanahoria|calabacin|lechuga|manzana|platano|limon|naranja|verdura|fruta|pepino|berenjena|espinaca|champiñon)\b/.test(s))return "Frutas y verduras";
+ if(/\b(arroz|pasta|harina|pan|lenteja|garbanzo|alubia|aceite|azucar|sal|pimienta|especia|conserva|vinagre|fideo)\b/.test(s))return "Despensa";
+ if(/\b(vino|agua|zumo|cerveza|bebida)\b/.test(s))return "Bebidas";
+ return "Otros";
+}
