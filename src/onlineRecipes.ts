@@ -5,7 +5,7 @@ const API="https://es.wikibooks.org/w/api.php";
 const PREFIX="Artes culinarias/Recetas/";
 const clean=(s:string)=>s.replace(/\s+/g," ").trim();
 const norm=(s:string)=>clean(s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase());
-export function queryTerm(input:string){return clean(input).replace(/^(?:hoy\s+|quiero\s+(?:hacer|cocinar|preparar|comer)\s+|una\s+receta\s+de\s+|recetas?\s+(?:de|con)\s+)+/i,"").slice(0,100)||"pollo"}
+export function queryTerm(input:string){const q=clean(input).replace(/^(?:hoy\s+|b[uú]scame\s+|recomi[eé]ndame\s+|dame\s+|quiero\s+(?:(?:hacer|cocinar|preparar|comer)\s+)?|una\s+receta\s+de\s+|recetas?\s+(?:de|con)\s+)+/i,"").replace(/^mucha[s]?\s+/i,"").slice(0,100);return /^carnes$/i.test(q)?"carne":q||"pollo"}
 async function request(params:Record<string,string>,signal?:AbortSignal){const r=await fetch(API+"?"+new URLSearchParams({format:"json",formatversion:"2",origin:"*",...params}),{signal,credentials:"omit",cache:"no-store"});if(!r.ok)throw Error("Fuente no disponible");const data=await r.json();if(data.error)throw Error("Fuente no disponible");return data}
 function entry(row:any):OnlineMeal|null{if(!row||!/^\d+$/.test(String(row.pageid))||typeof row.title!=="string"||!row.title.startsWith(PREFIX))return null;const title=row.title.slice(PREFIX.length);if(!title||title.includes("/"))return null;return {id:"wiki:"+String(row.pageid),title,source:"Wikilibros",language:"es",url:"https://es.wikibooks.org/wiki/"+encodeURIComponent(row.title.replace(/ /g,"_")).replace(/%2F/g,"/")}}
 async function searchWiki(query:string,signal?:AbortSignal):Promise<OnlineMeal[]>{
@@ -24,7 +24,7 @@ async function mealRequest(path:string,signal?:AbortSignal){const r=await fetch(
 function mealEntry(row:any):OnlineMeal|null{if(!row||!/^\d+$/.test(String(row.idMeal))||typeof row.strMeal!=="string")return null;const id=String(row.idMeal);return {id:"meal:"+id,title:row.strMeal.slice(0,200),source:"TheMealDB",language:"en",url:"https://www.themealdb.com/meal/"+id,photo:mealImage(row.strMealThumb),photoCredit:"Foto: TheMealDB",photoLink:"https://www.themealdb.com/meal/"+id}}
 async function searchMeals(query:string,signal?:AbortSignal,homeStyle=false):Promise<OnlineMeal[]>{
  const q=norm(queryTerm(query));const words=q.split(/\s+/).filter(w=>!["de","con","al","a","la","el","en","y","para"].includes(w));const english=words.map(w=>foodTerms[w]||w).join(" ");const category=categories[q];const term=words.find(w=>foodTerms[w])||words[0]||"chicken";const ingredient=foodTerms[term]||term;
- const paths=["search.php?"+new URLSearchParams({s:english})];if(category)paths.push("filter.php?"+new URLSearchParams({c:category}));else paths.push("filter.php?"+new URLSearchParams({i:ingredient.replace(/ /g,"_")}));
+ const paths=["search.php?"+new URLSearchParams({s:english})];if(category){paths.push("filter.php?"+new URLSearchParams({c:category}));if(q==="carne")for(const c of ["Chicken","Pork","Lamb"])paths.push("filter.php?"+new URLSearchParams({c}));}else paths.push("filter.php?"+new URLSearchParams({i:ingredient.replace(/ /g,"_")}));
  const res=await Promise.allSettled(paths.map(p=>mealRequest(p,signal)));if(res.every(r=>r.status==="rejected"))throw Error("TheMealDB no disponible");const found=new Map<string,OnlineMeal>();for(const row of res.flatMap(r=>r.status==="fulfilled"?r.value:[])){const e=mealEntry(row);if(e)found.set(e.id,e)}
  if(homeStyle){const areas=await Promise.allSettled(["Spanish","Italian"].map(a=>mealRequest("filter.php?"+new URLSearchParams({a}),signal)));const allowed=new Set(areas.flatMap(x=>x.status==="fulfilled"?x.value:[]).map(row=>String(row.idMeal)));return [...found.values()].filter(r=>allowed.has(r.id.split(":")[1])).slice(0,18)}
  return [...found.values()].slice(0,18);
@@ -87,7 +87,7 @@ export async function lookupOnlineRecipe(item:OnlineMeal,signal?:AbortSignal):Pr
 }
 export function onlineAttribution(d:OnlineDetails){
  const photo=d.photo&&d.photoCredit?" "+d.photoCredit+(d.photoLink?" ("+d.photoLink+")":"")+".":"";
- if(d.source==="Cocina casera")return "Receta casera de elaboración propia de Mi Recetario. Cantidades y tiempos orientativos."+(d.url?" Referencia culinaria: "+d.reference+" — "+d.url+".":"");
+ if(d.source==="Cocina casera")return "Receta casera de elaboración propia de Mi Recetario. Cantidades y tiempos orientativos."+(d.method==="Thermomix"?" Revisa el manual de tu modelo, no excedas el nivel máximo del vaso o bandejas y cocina en tandas si ajustas las raciones. Los tiempos dependen del grosor y la cantidad.":"")+(d.url?" Referencia culinaria: "+d.reference+" — "+d.url+".":"");
  if(d.source==="TheMealDB")return "Fuente: TheMealDB — "+(d.originalTitle||d.title)+". "+d.url+". "+(d.translated?"Traducción automática del navegador al español. ":"Texto original en inglés. ")+"Comprueba cantidades, tiempos y método de cocción."+photo;
  return "Fuente: Wikilibros, "+d.title+". Autores y licencia en "+d.url+". Texto CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."+(d.revision?" Revisión: https://es.wikibooks.org/w/index.php?oldid="+d.revision+".":"")+" Se han extraído y organizado los ingredientes y la preparación. Comprueba cantidades, tiempos y método de cocción."+photo
 }
