@@ -1,5 +1,5 @@
-const CACHE="recetario-ferhugar-v26";
-const ASSETS=["./","./index.html","./assets/app.js?v=26","./assets/app.css?v=26","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest-recetario.json?v=26"];
+const CACHE="recetario-ferhugar-v27";
+const ASSETS=["./","./index.html","./assets/app.js?v=27","./assets/app.css?v=27","./cloud-config.js","./icon-192.png","./icon-512.png","./icon.svg","./apple-icon.png","./hero.webp","./manifest-recetario.json?v=27"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("recetario-ferhugar-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 function saveIncoming(id,value){
