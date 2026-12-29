@@ -1,8 +1,9 @@
-export type ChefPriority="equilibrado"|"despensa"|"rapidez"|"favoritas"|"novedad";
+import {expiryMatches} from "./pantryExpiry";
+export type ChefPriority="equilibrado"|"despensa"|"rapidez"|"favoritas"|"novedad"|"caducidad";
 type Candidate={id:string;title:string;method:string;time?:unknown;ingredients:string;steps:string;savedId?:string;missing:string[]};
 type History={recipeId?:unknown;title?:unknown;cookedAt?:unknown};
 type SavedMeta={id:string;rating?:unknown;favorite?:unknown};
-export type ChefOptions={maxMinutes:number;priority:ChefPriority;avoidRecent:boolean;onlyPantry:boolean;now?:number};
+export type ChefOptions={maxMinutes:number;priority:ChefPriority;avoidRecent:boolean;onlyPantry:boolean;now?:number;expiring?:{title:string;days:number}[]};
 const norm=(s:unknown)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const day=86400000;
 export function recipeMinutes(value:unknown):number|null{
@@ -16,7 +17,7 @@ export function recipeMinutes(value:unknown):number|null{
 export function rankChef<T extends Candidate>(items:T[],history:History[],saved:SavedMeta[],options:ChefOptions){
  const now=options.now??Date.now(),byId=new Map<string,number>(),byTitle=new Map<string,number>(),meta=new Map(saved.map(r=>[r.id,r]));
  for(const h of history){const t=Number(h.cookedAt);if(!Number.isFinite(t)||t<=0||t>now)continue;const id=String(h.recipeId||""),title=norm(h.title);if(id)byId.set(id,Math.max(byId.get(id)||0,t));if(title)byTitle.set(title,Math.max(byTitle.get(title)||0,t))}
- const seen=new Set<string>();const scored=[] as {candidate:T;score:number;recent:boolean;daysAgo:number|null;coverage:number;minutes:number|null;reasons:string[]}[];
+ const seen=new Set<string>();const scored=[] as {candidate:T;score:number;recent:boolean;daysAgo:number|null;coverage:number;minutes:number|null;reasons:string[];expiryCount:number}[];
  for(const candidate of items){
   const key=norm(candidate.title)+"|"+norm(candidate.method);if(seen.has(key)||!candidate.title?.trim()||!candidate.ingredients.trim()||!candidate.steps.trim())continue;
   const minutes=recipeMinutes(candidate.time);if(options.maxMinutes>0&&(minutes===null||minutes>options.maxMinutes))continue;
@@ -32,9 +33,11 @@ export function rankChef<T extends Candidate>(items:T[],history:History[],saved:
   if(options.priority==="rapidez")score+=speed*65-(minutes===null?40:0);
   if(options.priority==="favoritas")score+=taste*60+(favorite?15:0);
   if(options.priority==="novedad")score+=novel*55+(!candidate.savedId?15:0);
-  const reasons=[minutes!==null?minutes+" min aprox.":"Tiempo sin indicar",candidate.missing.length===0?"Ingredientes detectados en despensa":candidate.missing.length+" por comprar",favorite?"Favorita":rating>0?rating+"/5 de valoración":"",daysAgo===null?"Sin registro reciente":recent?"Cocinada hace "+daysAgo+" días":"Última vez hace "+daysAgo+" días"].filter(Boolean);
-  scored.push({candidate,score,recent,daysAgo,coverage,minutes,reasons});
+  const urgent=expiryMatches(candidate.ingredients,options.expiring||[]);
+  const urgency=urgent.reduce((sum,p)=>sum+(4-p.days),0);score+=urgency*(options.priority==="caducidad"?28:5);
+  const reasons=[urgent.length?"Aprovecha antes de la fecha indicada: "+urgent.map(p=>p.title).join(", "):"",minutes!==null?minutes+" min aprox.":"Tiempo sin indicar",candidate.missing.length===0?"Ingredientes detectados en despensa":candidate.missing.length+" por comprar",favorite?"Favorita":rating>0?rating+"/5 de valoración":"",daysAgo===null?"Sin registro reciente":recent?"Cocinada hace "+daysAgo+" días":"Última vez hace "+daysAgo+" días"].filter(Boolean);
+  scored.push({candidate,score,recent,daysAgo,coverage,minutes,reasons,expiryCount:urgent.length});
  }
- scored.sort((a,b)=>(options.avoidRecent?Number(a.recent)-Number(b.recent):0)||b.score-a.score||a.candidate.title.localeCompare(b.candidate.title,"es"));
+ scored.sort((a,b)=>(options.priority==="caducidad"?Number(b.expiryCount>0)-Number(a.expiryCount>0):0)||(options.avoidRecent&&options.priority!=="caducidad"?Number(a.recent)-Number(b.recent):0)||b.score-a.score||a.candidate.title.localeCompare(b.candidate.title,"es"));
  return scored;
 }

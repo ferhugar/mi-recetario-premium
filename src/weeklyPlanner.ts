@@ -1,3 +1,4 @@
+import {pantryForDate,expiringProducts,todayKey} from "./pantryExpiry";
 import {rankChef,type ChefPriority} from "./chefAdvisor";
 import {classicRecipes} from "./classicRecipes";
 import {scaleIngredients,parseShopQuantity,shopQuantityText,type ShopQuantity} from "./kitchen";
@@ -14,26 +15,26 @@ export function manualWeeklyRecipes(saved:Rec[],includeNew=true){
 }
 export function manualWeekChoice(slot:WeekSlot,recipe:Rec,isNew:boolean,people:number,pantry:Rec[]):WeekChoice{
  const ingredients=scaleIngredients(String(recipe.ingredients||""),Number(recipe.servings),people);
- const products=pantry.map(p=>({title:String(p.title||""),quantity:p.quantity}));
+ const products=pantryForDate(pantry,slot.id.slice(5,15)).map(p=>({title:String(p.title||""),quantity:p.quantity}));
  return {slot,recipe,isNew,servings:people,missing:missingIngredients(ingredients,products).length};
 }
-export function weeklyCandidates(saved:Rec[],pantry:Rec[],history:Rec[],people:number,priority:ChefPriority,includeNew:boolean){
- const products=pantry.map(p=>({title:String(p.title||""),quantity:p.quantity}));
+export function weeklyCandidates(saved:Rec[],pantry:Rec[],history:Rec[],people:number,priority:ChefPriority,includeNew:boolean,date=todayKey()){
+ const products=pantryForDate(pantry,date).map(p=>({title:String(p.title||""),quantity:p.quantity}));
  const all=manualWeeklyRecipes(saved,includeNew);
  const candidates=all.filter(({recipe:r})=>r.category!=="Postres"&&r.category!=="Salsas"&&Number(r.servings)>0&&r.ingredients&&r.steps).map(({recipe:r,isNew})=>{
   const ingredients=scaleIngredients(String(r.ingredients),Number(r.servings),people);
   return {id:r.id,title:String(r.title),method:String(r.method||"Tradicional"),time:r.time,ingredients,steps:String(r.steps),savedId:isNew?"":r.id,missing:missingIngredients(ingredients,products),recipe:r,isNew};
  });
- return rankChef(candidates,history,saved,{maxMinutes:0,priority,avoidRecent:true,onlyPantry:false});
+ return rankChef(candidates,history,saved,{maxMinutes:0,priority,avoidRecent:true,onlyPantry:false,expiring:expiringProducts(pantry,date>=todayKey()?date:todayKey())});
 }
 export function generateWeekly(slots:WeekSlot[],saved:Rec[],pantry:Rec[],history:Rec[],planned:Rec[],people:number,priority:ChefPriority,includeNew:boolean,variant=0):WeekChoice[]{
- const ranked=weeklyCandidates(saved,pantry,history,people,priority,includeNew);
  const occupied=new Set(planned.map(p=>p.id));
  const used=new Set(planned.map(p=>norm(saved.find(r=>r.id===p.recipeId)?.title)));
  const categories=new Map<string,number>();let lastCategory="";
  const output:WeekChoice[]=[];
  for(const slot of slots){
   if(occupied.has(slot.id))continue;
+  const ranked=weeklyCandidates(saved,pantry,history,people,priority,includeNew,slot.id.slice(5,15));
   const options=ranked.filter(x=>!used.has(norm(x.candidate.title))).map((x,i)=>{
    const c=x.candidate.recipe.category||"Otros",m=x.minutes||90; const lunch=slot.meal==="Comida";
    const preference=c==="Carnes"?7:c==="Arroces y pasta"?5:0;
@@ -49,7 +50,7 @@ export function generateWeekly(slots:WeekSlot[],saved:Rec[],pantry:Rec[],history
  return output;
 }
 export function weeklyShopping(planned:Rec[],recipes:Rec[],pantry:Rec[],subtract:boolean){
- const totals=new Map<string,ShopQuantity>(),unmeasured=new Set<string>(),stock=new Map<string,number>();
+ const totals=new Map<string,ShopQuantity>(),unmeasured=new Set<string>(),stock=new Map<string,number>(),neededBy=new Map<string,string>();
  const unknownServings:string[]=[];
  for(const p of planned){
   const r=recipes.find(x=>x.id===p.recipeId);if(!r)continue;
@@ -58,13 +59,13 @@ export function weeklyShopping(planned:Rec[],recipes:Rec[],pantry:Rec[],subtract
   for(const raw of scaleIngredients(String(r.ingredients||""),base,target).split("\n")){
    const line=raw.trim();if(!line||/^\d+(?:[.,]\d+)?\s*ml de agua$/i.test(line))continue;
    const q=parseShopQuantity(line);
-   if(q){const previous=totals.get(q.key);totals.set(q.key,{...q,amount:q.amount+(previous?.amount||0)})}
+   if(q){const previous=totals.get(q.key);totals.set(q.key,{...q,amount:q.amount+(previous?.amount||0)});const date=p.id.slice(5,15);if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>(neededBy.get(q.key)||""))neededBy.set(q.key,date)}
    else unmeasured.add(line);
   }
  }
  if(subtract)for(const p of pantry){
   const q=parseShopQuantity(String(p.quantity||"").trim()+" "+String(p.title||"").trim());
-  if(q)stock.set(q.key,(stock.get(q.key)||0)+q.amount);
+  if(q&&pantryForDate([p],neededBy.get(q.key)||todayKey()).length)stock.set(q.key,(stock.get(q.key)||0)+q.amount);
  }
  let deducted=0;
  const lines=[...totals.values()].flatMap(q=>{const available=Math.min(q.amount,stock.get(q.key)||0);if(available>0)deducted++;const remain=q.amount-available;return remain>0.00001?[shopQuantityText({...q,amount:remain})]:[]});
