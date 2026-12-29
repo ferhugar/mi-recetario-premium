@@ -1,4 +1,5 @@
-export type OnlineMeal={id:string;title:string;url:string;source:"Wikilibros"|"TheMealDB";language:"es"|"en";photo?:string;photoCredit?:string;photoLink?:string};
+import {searchClassic,lookupClassic} from "./classicRecipes";
+export type OnlineMeal={id:string;title:string;url:string;source:"Wikilibros"|"TheMealDB"|"Cocina casera";language:"es"|"en";photo?:string;photoCredit?:string;photoLink?:string;time?:number;servings?:number;category?:string;reference?:string};
 export type OnlineDetails=OnlineMeal&{ingredients:string;steps:string;revision:string;method:string;originalTitle?:string;translated?:boolean};
 const API="https://es.wikibooks.org/w/api.php";
 const PREFIX="Artes culinarias/Recetas/";
@@ -21,17 +22,21 @@ const foodTerms:Record<string,string>={pollo:"chicken",pasta:"pasta",arroz:"rice
 function mealImage(input:unknown){try{const u=new URL(String(input||""));return u.protocol==="https:"&&["www.themealdb.com","themealdb.com"].includes(u.hostname)&&u.pathname.startsWith("/images/media/meals/")?u.href:""}catch{return ""}}
 async function mealRequest(path:string,signal?:AbortSignal){const r=await fetch(MEAL_API+path,{signal,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer"});if(!r.ok)throw Error("TheMealDB no disponible");const d=await r.json();return Array.isArray(d.meals)?d.meals:[]}
 function mealEntry(row:any):OnlineMeal|null{if(!row||!/^\d+$/.test(String(row.idMeal))||typeof row.strMeal!=="string")return null;const id=String(row.idMeal);return {id:"meal:"+id,title:row.strMeal.slice(0,200),source:"TheMealDB",language:"en",url:"https://www.themealdb.com/meal/"+id,photo:mealImage(row.strMealThumb),photoCredit:"Foto: TheMealDB",photoLink:"https://www.themealdb.com/meal/"+id}}
-async function searchMeals(query:string,signal?:AbortSignal):Promise<OnlineMeal[]>{
+async function searchMeals(query:string,signal?:AbortSignal,homeStyle=false):Promise<OnlineMeal[]>{
  const q=norm(queryTerm(query));const words=q.split(/\s+/).filter(w=>!["de","con","al","a","la","el","en","y","para"].includes(w));const english=words.map(w=>foodTerms[w]||w).join(" ");const category=categories[q];const term=words.find(w=>foodTerms[w])||words[0]||"chicken";const ingredient=foodTerms[term]||term;
  const paths=["search.php?"+new URLSearchParams({s:english})];if(category)paths.push("filter.php?"+new URLSearchParams({c:category}));else paths.push("filter.php?"+new URLSearchParams({i:ingredient.replace(/ /g,"_")}));
- const res=await Promise.allSettled(paths.map(p=>mealRequest(p,signal)));if(res.every(r=>r.status==="rejected"))throw Error("TheMealDB no disponible");const found=new Map<string,OnlineMeal>();for(const row of res.flatMap(r=>r.status==="fulfilled"?r.value:[])){const e=mealEntry(row);if(e)found.set(e.id,e)}return [...found.values()].slice(0,18);
+ const res=await Promise.allSettled(paths.map(p=>mealRequest(p,signal)));if(res.every(r=>r.status==="rejected"))throw Error("TheMealDB no disponible");const found=new Map<string,OnlineMeal>();for(const row of res.flatMap(r=>r.status==="fulfilled"?r.value:[])){const e=mealEntry(row);if(e)found.set(e.id,e)}
+ if(homeStyle){const areas=await Promise.allSettled(["Spanish","Italian"].map(a=>mealRequest("filter.php?"+new URLSearchParams({a}),signal)));const allowed=new Set(areas.flatMap(x=>x.status==="fulfilled"?x.value:[]).map(row=>String(row.idMeal)));return [...found.values()].filter(r=>allowed.has(r.id.split(":")[1])).slice(0,18)}
+ return [...found.values()].slice(0,18);
 }
 function deadline<T>(task:(signal:AbortSignal)=>Promise<T>,parent:AbortSignal|undefined,ms:number){const c=new AbortController();const abort=()=>c.abort();if(parent?.aborted)c.abort();parent?.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,ms);return task(c.signal).finally(()=>{clearTimeout(timer);parent?.removeEventListener("abort",abort)})}
-export async function searchOnlineRecipes(query:string,signal?:AbortSignal):Promise<OnlineMeal[]>{
- const results=await Promise.allSettled([deadline(s=>searchWiki(query,s),signal,6500),deadline(s=>searchMeals(query,s),signal,6500)]);
- if(results.every(r=>r.status==="rejected"))throw Error("Fuentes no disponibles");
+export function searchClassicOnline(query:string,method="Cualquiera"):OnlineMeal[]{return searchClassic(queryTerm(query),method).map(r=>({id:r.id,title:r.title,url:r.url,source:"Cocina casera",language:"es",time:r.time,servings:r.servings,category:r.category,reference:r.reference}))}
+export async function searchOnlineRecipes(query:string,signal?:AbortSignal,style:"casera"|"todos"="casera",method="Cualquiera"):Promise<OnlineMeal[]>{
+ const classics=searchClassicOnline(query,method);
+ const results=await Promise.allSettled([deadline(s=>searchWiki(query,s),signal,6500),deadline(s=>searchMeals(query,s,style==="casera"),signal,6500)]);
+ if(results.every(r=>r.status==="rejected")&&!classics.length)throw Error("Fuentes no disponibles");
  const wiki=results[0].status==="fulfilled"?results[0].value:[],meals=results[1].status==="fulfilled"?results[1].value:[];
- const combined:OnlineMeal[]=[];for(let i=0;i<Math.max(wiki.length,meals.length);i++){if(wiki[i])combined.push(wiki[i]);if(meals[i])combined.push(meals[i])}return combined;
+ const combined:OnlineMeal[]=[];for(let i=0;i<Math.max(wiki.length,meals.length);i++){if(wiki[i])combined.push(wiki[i]);if(meals[i])combined.push(meals[i])}return [...classics,...combined];
 }
 const ingredientHeading=/^ingredientes?(?:\s*\(.*\))?[:\s]*$/i;
 const stepsHeading=/^(?:preparacion|procedimiento|elaboracion|modo de preparacion|instrucciones|pasos|como se prepara)[:\s]*$/i;
@@ -74,6 +79,7 @@ export async function translateOnlineRecipe(d:OnlineDetails,allowDownload=false)
  const translator=await api.create(options);try{const [title,ingredients,steps]=await Promise.all([translator.translate(d.title),translator.translate(d.ingredients),translator.translate(d.steps)]);return {...d,originalTitle:d.title,title,ingredients,steps,language:"es",translated:true}}finally{translator.destroy?.()}
 }
 export async function lookupOnlineRecipe(item:OnlineMeal,signal?:AbortSignal):Promise<OnlineDetails>{
+ if(item.source==="Cocina casera"){const r=lookupClassic(item.id);if(!r)throw Error("Receta no disponible");return {...item,ingredients:r.ingredients,steps:r.steps,method:r.method,revision:"",time:r.time,servings:r.servings,category:r.category,reference:r.reference}}
  const id=item.id.split(":")[1];if(!/^\d+$/.test(id||""))throw Error("Identificador no válido");
  if(item.source==="TheMealDB"){const rows=await mealRequest("lookup.php?"+new URLSearchParams({i:id}),signal);const d=parseMealDetails(rows[0],item);return d}
  const data=await request({action:"parse",pageid:id,prop:"text|revid",disableeditsection:"1"},signal);if(typeof data.parse?.text!=="string")throw Error("No hay receta");const recipe=parseWikiRecipe(data.parse.text,item,String(data.parse.revid||""));if(!recipe.ingredients||!recipe.steps)throw Error("La fuente no tiene ingredientes y preparación separados");
@@ -81,6 +87,7 @@ export async function lookupOnlineRecipe(item:OnlineMeal,signal?:AbortSignal):Pr
 }
 export function onlineAttribution(d:OnlineDetails){
  const photo=d.photo&&d.photoCredit?" "+d.photoCredit+(d.photoLink?" ("+d.photoLink+")":"")+".":"";
+ if(d.source==="Cocina casera")return "Receta casera de elaboración propia de Mi Recetario. Cantidades y tiempos orientativos."+(d.url?" Referencia culinaria: "+d.reference+" — "+d.url+".":"");
  if(d.source==="TheMealDB")return "Fuente: TheMealDB — "+(d.originalTitle||d.title)+". "+d.url+". "+(d.translated?"Traducción automática del navegador al español. ":"Texto original en inglés. ")+"Comprueba cantidades, tiempos y método de cocción."+photo;
  return "Fuente: Wikilibros, "+d.title+". Autores y licencia en "+d.url+". Texto CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."+(d.revision?" Revisión: https://es.wikibooks.org/w/index.php?oldid="+d.revision+".":"")+" Se han extraído y organizado los ingredientes y la preparación. Comprueba cantidades, tiempos y método de cocción."+photo
 }
