@@ -7,13 +7,21 @@ import type {Rec} from "./cloud";
 export type WeekSlot={id:string;meal:string;day:string};
 export type WeekChoice={slot:WeekSlot;recipe:Rec;isNew:boolean;servings:number;missing:number};
 const norm=(s:unknown)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-export function weeklyCandidates(saved:Rec[],pantry:Rec[],history:Rec[],people:number,priority:ChefPriority,includeNew:boolean){
- const titles=new Set(saved.map(r=>norm(r.title)));
- const original=includeNew?classicRecipes.filter(r=>!titles.has(norm(r.title))).map(r=>({...r,id:"weekly-"+r.id.replace("classic:",""),kind:"recipe",difficulty:"Sin indicar",notes:"Receta casera del catálogo de Mi Recetario.",sourceUrl:r.url,photo:"",favorite:false})): [];
+export function manualWeeklyRecipes(saved:Rec[],includeNew=true){
+ const titles=new Set(saved.map(r=>norm(r.title))),ids=new Set(saved.map(r=>r.id));
+ const original:Rec[]=includeNew?classicRecipes.filter(r=>!titles.has(norm(r.title))&&!ids.has("weekly-"+r.id.replace("classic:",""))).map(r=>({...r,id:"weekly-"+r.id.replace("classic:",""),kind:"recipe",difficulty:"Sin indicar",notes:"Receta casera del catálogo de Mi Recetario.",sourceUrl:r.url,photo:"",favorite:false})): [];
+ return [...saved.map(recipe=>({recipe,isNew:false})),...original.map(recipe=>({recipe,isNew:true}))];
+}
+export function manualWeekChoice(slot:WeekSlot,recipe:Rec,isNew:boolean,people:number,pantry:Rec[]):WeekChoice{
+ const ingredients=scaleIngredients(String(recipe.ingredients||""),Number(recipe.servings),people);
  const products=pantry.map(p=>({title:String(p.title||""),quantity:p.quantity}));
- const candidates=[...saved,...original].filter(r=>r.category!=="Postres"&&r.category!=="Salsas"&&Number(r.servings)>0&&r.ingredients&&r.steps).map(r=>{
+ return {slot,recipe,isNew,servings:people,missing:missingIngredients(ingredients,products).length};
+}
+export function weeklyCandidates(saved:Rec[],pantry:Rec[],history:Rec[],people:number,priority:ChefPriority,includeNew:boolean){
+ const products=pantry.map(p=>({title:String(p.title||""),quantity:p.quantity}));
+ const all=manualWeeklyRecipes(saved,includeNew);
+ const candidates=all.filter(({recipe:r})=>r.category!=="Postres"&&r.category!=="Salsas"&&Number(r.servings)>0&&r.ingredients&&r.steps).map(({recipe:r,isNew})=>{
   const ingredients=scaleIngredients(String(r.ingredients),Number(r.servings),people);
-  const isNew=!saved.some(s=>s.id===r.id);
   return {id:r.id,title:String(r.title),method:String(r.method||"Tradicional"),time:r.time,ingredients,steps:String(r.steps),savedId:isNew?"":r.id,missing:missingIngredients(ingredients,products),recipe:r,isNew};
  });
  return rankChef(candidates,history,saved,{maxMinutes:0,priority,avoidRecent:true,onlyPantry:false});
