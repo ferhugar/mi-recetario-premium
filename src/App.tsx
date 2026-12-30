@@ -20,7 +20,7 @@ import {useCookingVoice,prepareTimerAlarm,playTimerAlarm,type VoiceCommand} from
 import {adaptationMethods,adaptationOptions,adaptationDraft,manualAdaptationDraft,type AdaptationMethod} from "./recipeAdaptation";
 import {familyPeople,familyNames,tasteFor,tasteRecord,hasTaste,familyTasteSignal,weekendDate,type FamilyPerson,type FamilyProfile,type TastePreference,type TasteReaction} from "./familyTaste";
 import NutritionTransfer from "./NutritionTransfer";
-const APP_VERSION=39;
+const APP_VERSION=40;
 const cats=["Todas","Entrantes","Carnes","Pescados","Arroces y pasta","Verduras","Legumbres","Sopas y cremas","Postres","Salsas","Otros"];
 const methods=[
  {name:"Thermomix",icon:Blender,description:"Robot de cocina"},
