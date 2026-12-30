@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-export type VoiceCommand={type:"next"|"previous"|"repeat"|"ingredients"|"remaining"|"stopTimer"|"stopVoice"}|{type:"timer";seconds:number};
+export type VoiceCommand={type:"next"|"previous"|"repeat"|"ingredients"|"remaining"|"stopTimer"|"stopVoice"|"markIngredient"|"undoIngredient"|"readIngredient"}|{type:"timer";seconds:number};
 const normalize=(s:string)=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 const numbers:Record<string,number>={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100};
 function numberValue(s:string){if(/^\d+$/.test(s))return Number(s);if(s in numbers)return numbers[s];const m=s.match(/^([a-z]+) y ([a-z]+)$/);return m&&numbers[m[1]]>=30&&numbers[m[1]]<=90&&numbers[m[2]]>=1&&numbers[m[2]]<=9?numbers[m[1]]+numbers[m[2]]:0}
@@ -9,6 +9,9 @@ export function parseVoiceCommand(raw:string):VoiceCommand|null{
  if(/^(?:anterior|paso anterior|volver al paso anterior|retroceder)$/.test(s))return {type:"previous"};
  if(/^(?:repetir|repite|repite el paso|leer paso|leer|lee el paso)$/.test(s))return {type:"repeat"};
  if(/^(?:ingredientes|leer ingredientes|preparar ingredientes)$/.test(s))return {type:"ingredients"};
+ if(/^(?:marcar ingrediente|marca ingrediente|marca el ingrediente|ingrediente añadido|ingrediente anadido|ya echado)$/.test(s))return {type:"markIngredient"};
+ if(/^(?:desmarcar ultimo|desmarca el ultimo|desmarcar ultimo ingrediente|deshacer ingrediente)$/.test(s))return {type:"undoIngredient"};
+ if(/^(?:leer siguiente ingrediente|lee siguiente ingrediente|lee el siguiente ingrediente)$/.test(s))return {type:"readIngredient"};
  if(/^(?:tiempo restante|cuanto queda|cuanto tiempo queda)$/.test(s))return {type:"remaining"};
  if(/^(?:parar|detener|cancelar) (?:el )?temporizador$/.test(s))return {type:"stopTimer"};
  if(/^(?:dejar de escuchar|apagar microfono|desactivar microfono)$/.test(s))return {type:"stopVoice"};
